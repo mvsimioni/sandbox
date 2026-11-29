@@ -31,19 +31,15 @@ and wait for his decision.
 | Envelope gains | **EnergyPlus peaks** (physical envelope, hourly solar), not the ETTV per-m² values. Report the difference against the R22 workbook per room and per orientation. |
 | Thermal-load presentation | Report both: (a) the **peak of each room and the sum of room peaks** (non-coincident); (b) the **department simultaneous peak** (coincident) as EnergyPlus calculates it. Give the diversity (b ÷ a) and the time of each peak. |
 | Operating hours | From the **NUHR functional brief**. Map each department's hours (weekday, Saturday, Sunday / public holiday, after-hours, 24 h) to every room. A room the brief does not cover stays a named placeholder and is listed for Marcus; it is not given office hours by default. |
+| Outdoor design condition | **32 °C DB / 26 °C WB (80.3 kJ/kg)**, as the R22 workbooks. Use it for the design day in place of the hvac-sim-toolkit SS 553:2026 33 / 27 °C object (keep the toolkit's date, wind and clear-sky tau). Add the ASHRAE 0.4 % dehumidification day for latent loads. |
+| Reheat water | **35 / 25 °C heating water** to the central reheat coils (and any terminal reheat). The heating water will mostly come from recovered heat (refrigerant heat recovery, heat pipe or run-around coil); model the coil on 35 / 25 °C water and report the reheat energy that the recovered heat must supply. |
 | Supply temperature and turn-down | Decided per department by a **council review with Fable at maximum effort** (step 7). The council sets the maximum and minimum supply airflow and outdoor airflow of each unit from the schedule of operation, the part-load results and the rooms served. The supply temperature follows from it. |
-
-## Still to confirm with Marcus at the start (one question)
-
-- **Outdoor design condition.** SS 553:2026 cl. 5.4.4 gives 33 °C DB / 27 °C WB (84.8 kJ/kg), and hvac-sim-toolkit says SS 553:2026
-  governs. The R22 workbooks used 32 / 26 °C. Propose 33 / 27 °C, plus the ASHRAE 0.4 % dehumidification day for latent loads, and wait
-  for Marcus to confirm.
 
 ## Skills (load each before the step that uses it)
 
 | Step | Skill | Use |
 |---|---|---|
-| 1, 3–6 | `anthropic-skills:hvac-sim-toolkit` | Setup and Verification (EnergyPlus 24.2 and OpenStudio 3.9.0; ask before running the downloaded binary). Also its ground rules, its SS 553:2026 design-day object, its "Reference data: room list to plant" order, coincident plant sizing, and psychrolib. Stay on 24.2. Use 26.2 only if a unit needs dew-point humidistat control, and then run its Verification on 26.2 first. |
+| 1, 3–6 | `anthropic-skills:hvac-sim-toolkit` | Setup and Verification (EnergyPlus 24.2 and OpenStudio 3.9.0; ask before running the downloaded binary). Also its ground rules (with the two project rulings above), its design-day object (set to 32 / 26 °C), its "Reference data: room list to plant" order, coincident plant sizing, and psychrolib. Stay on 24.2. Use 26.2 only if a unit needs dew-point humidistat control, and then run its Verification on 26.2 first. |
 | 2 | `anthropic-skills:markitdown` | NUHR functional brief, DD Booklet, Equipment Schedule, RFIs: convert copies, check tables against the source. |
 | 5, 7 | `anthropic-skills:hvac-master-controls-cx` (and the `hvac-master` hub if available) | Reheat reset, outdoor-air reset, VAV minimum and turn-down sequences, sensor accuracy, trim-and-respond. |
 | 7 | `anthropic-skills:pre-issue-council-gate` | The turn-down council (Fable, maximum effort) and the review before issue. |
@@ -82,11 +78,10 @@ and wait for his decision.
 - Issued deliverables name no software, tools or AI. This includes file properties.
 - Data stays in this session. Do not use cloud conversion, external APIs or anything that sends project data to a third party, unless
   Marcus approves it.
-- hvac-sim-toolkit ground rules apply:
-  - SS 553:2026 governs;
-  - no economiser and no heating design day;
-  - reheat from recovered heat only (heat pipe, run-around coil, refrigerant heat recovery). Model electric reheat only as a reference
-    baseline.
+- hvac-sim-toolkit ground rules apply, with two project rulings that take precedence:
+  - outdoor design 32 / 26 °C (not the SS 553:2026 33 / 27 °C);
+  - reheat on 35 / 25 °C heating water, mostly from recovered heat. Electric reheat is a reference baseline only.
+  - Otherwise as the toolkit: no economiser, no heating design day.
 
 ## Method, per department
 
@@ -106,7 +101,7 @@ and wait for his decision.
    - Constructions from the ETTV report.
    - Remove duplicate output objects written by the translator.
 4. **Sizing run**
-   - Design days: SS 553:2026 (as confirmed) and the ASHRAE 0.4 % dehumidification day.
+   - Design days: 32 °C DB / 26 °C WB (project ruling) and the ASHRAE 0.4 % dehumidification day.
    - `Sizing:Parameters` 1.15.
    - `Sizing:Zone` with the DD Booklet room conditions.
    - `Sizing:System` once with Type of Zone Sum = NonCoincident and once with Coincident.
@@ -115,6 +110,7 @@ and wait for his decision.
 5. **HVAC model per AHU / PAHU**
    - Outdoor air: check per room (step 6).
    - Chilled-water cooling coil (8 / 16 °C water) at the coil leaving condition being studied.
+   - Reheat coils on 35 / 25 °C heating water.
    - Supply fan heat from the fan pressure and efficiency.
    - VAV terminals: design airflow and minimum from the Airflow sheet. Constant airflow for fixed and single-pass rooms.
    - Reheat cases:
@@ -200,7 +196,8 @@ and wait for his decision.
    - entering and leaving dry bulb, wet bulb, dew point and enthalpy;
    - airflow, outdoor-air fraction and chilled-water flow;
    - each at design, at the annual peak, and at pull-down (return at 24 °C / 60 %);
-   - reheat, central and terminal: design size, annual peak and coincident peak;
+   - reheat, central and terminal: design size, annual peak and coincident peak, heating-water flow at 35 / 25 °C, and annual reheat
+     energy (the share recovered heat must supply);
    - comparison with the tender Equipment Schedule.
 4. **Part-load analysis**
    - The 0.4 % test: hours below the DD Booklet minimum temperature or above the RH limit, as a share of each room's operating hours.
